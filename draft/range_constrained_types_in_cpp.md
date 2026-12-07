@@ -182,8 +182,8 @@ operator T() {
 
 The code below will now compile:
 
-```cpp
-#include "range_constrained_cpp/in_range_naive.h"
+```cpp {run=compiler_explorer run_args="{compiler: 'armv7-clang2010', options: '-std=c++20 -O1', run: false}"}
+#include "range_constrained_cpp/in_range_naive.hpp"
 
 safe_array<int, 5> arr;
 
@@ -243,7 +243,7 @@ throws this results in a compilation failure. Try compiling the same code as
 before in compiler explorer; this time with our new implementation:
 
 ```cpp {run=compiler_explorer}
-#include "in_range.h"
+#include "range_constrained_cpp/in_range.h"
 
 safe_array<int, 5> arr;
 
@@ -405,5 +405,8 @@ public:
 > //...
 > };
 > ```
+>
+> Now `InRange<int, 0, 10>` is allowed to call the private constructor of
+> `InRange<int, 0, 19>`, and the code compiles.
 >
 > :::
