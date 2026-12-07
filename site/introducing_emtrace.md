@@ -4,6 +4,7 @@ aliases:
   - emtrace
 tags:
   - C
+  - C++
   - Rust
   - embedded
 code:
@@ -39,30 +40,70 @@ the programmer's perspective).
 # Logging with printf
 
 The most basic form of logging, whether in an embedded system or not, is to use
-plain old `printf`. If a certain thing happens in your program you serialize
-that information to human readable text, and output it... somewhere:
+plain old `printf`. If a certain thing happens in your program that you are
+interested in you serialize that information to human readable text, and output
+it... somewhere (let's just do stdout for now):
 
-```c
+```c {run=compiler_explorer}
+#include <stdio.h>
+
 int main() {
+    const char* sensor = "bme280";
+    int temperature = 42;
 
+    printf("%s: temperature=%d C\n", sensor, temperature);
+    return 0;
 }
 ```
 
-Then you probably go one step further and introduce different log levels,
-corresponding to how much detail to output, and make this log level configurable
-at runtime.
+Then you go one step further and introduce different log levels, corresponding
+to how much detail to output (and probably also make this log level configurable
+at runtime with cli flags, or environment variables).
 
-```c
+```c {run=compiler_explorer}
+#include <stdio.h>
+#include <stdarg.h>
+
+typedef enum {
+    LOG_ERROR,
+    LOG_WARN,
+    LOG_INFO,
+    LOG_DEBUG,
+} log_level_t;
+
+static log_level_t log_level = LOG_INFO;
+
+static void log_message(log_level_t level, const char* fmt, ...) {
+    static const char* const level_names[] = {
+        "ERROR", "WARN", "INFO", "DEBUG",
+    };
+
+    if (level > log_level) {
+        return;
+    }
+
+    printf("[%s] ", level_names[level]);
+
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+}
+
 int main() {
-
+    log_message(LOG_INFO, "Temperature: %d C\n", 42);
+    log_message(LOG_DEBUG, "Sensor raw value: %d\n", 1234);
+    log_message(LOG_ERROR, "Sensor read failed\n");
+    return 0;
 }
 ```
 
-Every popular language has several different libraries that take care of the
-boilerplate for this pattern for you, but underneath it all there still is
-always just some kind of printf-style string formatting going on.
+Every popular language has tons of logging libraries that take care of the
+boilerplate for this kind of pattern for you, but underneath it all there still
+is always just some kind of printf-style string formatting going on.
 
-The problem is, in embedded software this formatting incurs several costs:
+The problem is, this formatting incurs several costs, that can often be too high
+for embedded environments to bear:
 
 - the serialization of format arguments to text takes valuable processor cycles,
   restricting how much one is able to log without fatally degrading performance
@@ -79,9 +120,9 @@ The problem is, in embedded software this formatting incurs several costs:
 emtrace is the little library I made as my solution to this. If you know about
 the Rust crate [defmt](https://docs.rs/defmt/latest/defmt/), it uses
 fundamentally the same "**de**ferred **f**or**m**a**t**ting" approach, but it
-has a Rust *and* a C implementation (and the two can interoperate).
+has a C, C++, *and* Rust implementation (and all three can interoperate).
 
-In C/C++ basic usage looks like this:
+In C basic usage looks like this:
 
 ```c {run=compiler_explorer}
 #include "emtrace/emtrace.h"
@@ -109,7 +150,7 @@ their native memory representation, meaning:
 - the format string is neither part of the log stream, nor does it even have to
   be part of the shipped binary itself
 
-Naturally the question then is: Why is there a format string at all?
+So why is there a format string at all?
 
 When compiling the example above, the `EMTRACE` macros all put some special
 information into the binary, among which are both of the format strings. And
@@ -176,7 +217,7 @@ tutorial for how to do it. Broadly speaking there are two ways:
    where the output data is passed through a network socket to any client who
    connects.
 
-2. Replace `EMTRACE_MAGIC()`. In the examples [[#Emtrace|above]] its job is
+2. Replace `EMTRACE_MAGIC()`. In the example [[#emtrace|above]] its job is
    twofold: First it defines a special "magic" global variable (forward declared
    [in the header](https://github.com/Gizzzzmo/emtrace/blob/180c64dcadf178698179557b235b5e5b93b3aa2d/c/include/c/include/emtrace/emtrace.h#L227))
    that lands in the `.emtrace` section of the executable, and tells the python
@@ -197,11 +238,13 @@ tutorial for how to do it. Broadly speaking there are two ways:
 
 The advantage of the second method is that by defining your own magic variable,
 and special functions *just once*, all logging calls via the default macros will
-just use those no matter where the callsite is (e.g. could also come from an
-outside library). The disadvantage is that the function calls hidden behind the
-macro evaluation will only resolve at link time, which can often mean less
-optimized code generation. Also there are some things that can only be
-customized at the logging callsite.
+just use those no matter where the callsite is (i.e. could also come from an
+outside pre-compiled library).
+
+The disadvantage is that the function calls hidden behind the macro evaluation
+will only resolve at link time, which can often mean less optimized code
+generation. Also there are some things beyond the output channel that can only
+be customized at the logging callsite.
 
 # Format Arguments
 
@@ -248,8 +291,8 @@ int main() {
 }
 ```
 
-In addition to primitive types you can also log arrays / sequences of them, and
-strings:
+In addition to primitive types you can also log arrays / sequences of them, as
+well as strings:
 
 ```c {run=compiler_explorer}
 #include "emtrace/emtrace.h"
@@ -282,11 +325,11 @@ A string
 
 Regarding the different ways of logging sequences: `ARR`, `STS`, and `SLC` all
 require the type of individual sequence elements as the first argument. `ARR`
-then accepts an array of that type, while `STS`, and `SLC` both accept a
-*pointer* to the type together with a length. The difference between the two is
-that the length given to `STS` must be known *at compile time* (`STS` is
-supposed to stand for "**st**atic **s**lice"), while the length given to `SLC`
-may be computed at runtime.
+then takes an array of that type, while `STS`, and `SLC` both take a *pointer*
+to the type together with a length. The difference between these two is that the
+length given to `STS` must be known *at compile time* (`STS` is supposed to
+stand for "**st**atic **s**lice"), while the length given to `SLC` may be
+computed at runtime.
 
 I'm working on being able to log structs in C as well, something which is
 already possible using [[#c|the C++ implementation]].
@@ -294,13 +337,15 @@ already possible using [[#c|the C++ implementation]].
 # Formatting Syntax
 
 The format string, and the format arguments are combined using python's
-[`str.format`](https://docs.python.org/3/builtins/stdtypes.html#str.format)
+[`str.format`](https://docs.python.org/3/library/stdtypes.html#str.format)
 function, where a pair of curly braces `{}` indicate a format argument
 placeholder, and inside the curly braces we can set format specifiers to affect
-how the value ends up being displayed.
+how the value ends up being displayed. The syntax inside the braces is described
+in the
+[Format Specification Mini-Language](https://docs.python.org/3/library/string.html#format-specification-mini-language).
 
 All integer-type format arguments are turned into python-`int`-objects. So the
-format specification syntax matches those exactly. Some example of what can be
+format specification syntax matches those exactly. Some examples of what can be
 done with them:
 
 ```c {run=compiler_explorer}
@@ -310,9 +355,20 @@ EMTRACE_MAGIC();
 
 int main() {
     int a = 17;
-    // you can refer to the same format argument multiple times
-    // by providing an index inside the placeholder braces
-    EMTRACELN_F("a in hex={0:x}, octal={0:o}, binary={0:b}", VAL(int, x));
+
+    // refer to the same format argument multiple times
+    EMTRACELN_F("a in hex={0:x}, octal={0:o}, binary={0:b}", VAL(int, a));
+
+    // width, zero-padding, sign, and grouping
+    EMTRACELN_F("padded={0:08x}, signed={0:+d}", VAL(int, a));
+    EMTRACELN_F("grouped={0:,}", VAL(int, 1234567));
+
+    // arguments can be referenced in any order
+    EMTRACELN_F("{1} + {0} = {2}",
+        VAL(int, a),
+        VAL(int, 25),
+        VAL(int, a + 25)
+    );
 
     return 0;
 }
@@ -322,6 +378,37 @@ The decoded output should be:
 
 ```text
 a in hex=11, octal=21, binary=10001
+padded=00000011, signed=+17
+grouped=1,234,567
+25 + 17 = 42
+```
+
+The same syntax applies to other argument types. Floating-point arguments become
+python `float`s, for example, so they accept precision and alignment specifiers,
+and `STR` arguments become python strings:
+
+```c {run=compiler_explorer}
+#include "emtrace/emtrace.h"
+
+EMTRACE_MAGIC();
+
+int main() {
+    EMTRACELN_F("pi={0:.2f}, aligned={0:>10.2f}",
+        VAL(double, 3.14159)
+    );
+
+    const char* name = "emtrace";
+    EMTRACELN_F("right='{0:>10}', center='{0:^10}'", STR(name));
+
+    return 0;
+}
+```
+
+Expected output:
+
+```text
+pi=3.14, aligned=      3.14
+right='   emtrace', center=' emtrace  '
 ```
 
 Through the generic macros `EMT_TRACE_F`, and `EMT_TRACE_F_FORWARD` (those that
@@ -344,16 +431,16 @@ files created from all three languages.
 
 First off the C header can also be used in C++, as long as you have a compiler
 that supports at least C++11. All the previous examples will work in exactly the
-same way. If you have a compiler that supports at least C++20, you will probably
-want to use
+same way. However, if you have a compiler that supports at least C++20, you will
+probably want to use
 [the dedicated C++ header](https://github.com/Gizzzzmo/emtrace/blob/c_v0.5.0/c/include/cxx/include/emtrace/emtrace.hpp),
 which makes several things more convenient.
 
 In its `MTRACE` macro for example, the compiler can infer the types of all
-arguments, typedefs don't break decoding, options can be passed without having
-to redefine the macro, you can make arbitrary types "traceable" by specializing
-the `emt::Trace<T>` class template, and many STL types are traceable by default.
-This is a small example:
+arguments, custom type identifiers don't break decoding, options can be passed
+without having to redefine the macro, you can make arbitrary types "traceable"
+by specializing the `emt::Trace<T>` class template, and many STL types are
+traceable by default. This is a small example:
 
 ```cpp {run=compiler_explorer}
 #include "emtrace/emtrace.hpp"
@@ -404,7 +491,8 @@ header and check out
 ## Rust
 
 For rust there is an [emtrace rust crate](https://crates.io/crates/emtrace) on
-crates.io that can be added to any cargo project.
+crates.io, that can be added to an existing rust project using
+`cargo add emtrace`.
 
 ```rust
 use emtrace::{magic, init, traceln};
@@ -421,8 +509,8 @@ fn main() {
 ```
 
 Relative to C it has similar advantages as the C++20 implementation, although
-type annotations are still required, and making your own types traceable is at
-the moment still more involved than in C++.
+type annotations are still required, and making your own types traceable is, at
+the moment, still more involved than in C++.
 
 I have some improvements planned in this regard, so the interface should also be
 considered a little more unstable. If you need a crate like this, and *only need
@@ -432,9 +520,9 @@ it to work in rust* you should probably prefer the aforementioned
 # Diving Deeper
 
 If you run just the proprocessor over the initial C example, you can see exactly
-what the `EMTRACE` macro expands to, and at first it might likely seem like
-quite the abomination. Just the first `EMTRACELN("Hello from emtrace!");` line
-expands to roughly this (with clang on Linux):
+what the `EMTRACE` macro expands to, and at first it might seem like something
+of an abomination. Using clang on linux just the first
+`EMTRACELN("Hello from emtrace!");` line expands to roughly this:
 
 ```c
 do {
@@ -574,15 +662,15 @@ do {
 How could this ever be efficient? Well the first thing to realize is that the
 bulk of both code snippets - everything before `emt_default_begin` - is not
 executed at runtime at all. It's just a `typedef`, and then a definition of a
-static variable of the type that was just defined. In C static and global
-variables are always initialized at compile time, and this particular variable
-is put into the `.emtrace` section using the GNU-specific
-`__attribute__((section()))` syntax.
+static variable of the type-just-defined. In C static and global variables are
+always initialized at compile time.
 
-The variable is constructed carefully so it contains all the information - and
-in a structured [format](https://gizzzzmo.github.io/emtrace/docs/docs_v0.1.0/) -
-that the `emtrace` cli tool requires to decode the raw bytes that are emitted
-thereafter through the `emt_default_` functions.
+This particular variable is put into the `.emtrace` section using the
+GNU-specific `__attribute__((section()))` syntax. And it's constructed carefully
+so it contains all the information - in a particular structured
+[format](https://gizzzzmo.github.io/emtrace/docs/docs_v0.1.0/) - that the
+`emtrace` cli tool uses to decode the raw bytes that are emitted thereafter
+through the `emt_default_` functions.
 
 For example, in the latter macro expansion, you can see that the types of the
 format arguments appear as strings `"int", "int", "int"` in the contents of the
@@ -590,9 +678,10 @@ variable. The decoder works with just the data in the `.emtrace` section - it
 doesn't require the executable to have been compiled with any kind of debug
 information. So from those `"int"`s it knows that these are signed integers, but
 it also has to understand how many bytes they take up, since this can vary
-between architectures, so `sizeof(int)` also appears three times.
+between architectures, so if you look carefully you will notice `sizeof(int)`
+also appears three times.
 
-Here is the code again that *does* actually run at runtime:
+Here is the part of the code again that *actually* runs:
 
 ```c
 emt_default_begin(
@@ -624,19 +713,19 @@ emt_default_finish(
 );
 ```
 
-What it does then depends, in general, on how those four `emt_default_`
-functions are defined. I have [[#stdout-what-stdout|already told you]] that
+What it does then depends, in general, on what those four `emt_default_`
+functions do. I have [[#stdout-what-stdout|already told you]] that
 `EMTRACE_MAGIC()` defines all four. These implementations do the following:
 
 - `emt_default_serialize_pointer` serializes, and writes *just a pointer* to the
-  static format info variable to stdout - no contents of the variable are every
-  touched
-- `emt_default_out` writes raw bytes to stdout, which are the bytes of temporary
-  variables that have been assigned the expressions passed as format arguments
-  (in this case `a`, `b`, and `a + b`)
+  static format info variable to stdout - no *contents* of that variable are
+  ever touched
+- `emt_default_out` writes the bytes of temporary variables that have been
+  assigned the expressions passed as format arguments (in this case `a`, `b`,
+  and `a + b`)
 - `emt_default_begin` and `emt_default_finish` lock and unlock stdout, so if
-  multiple threads are trying to log something at the same time the bytes in
-  between don't interleave.
+  multiple threads are trying to log something at the same time the bytes
+  inbetween don't interleave.
 
 From this it hopefully becomes clearer what is actually written to stdout, and
 how the cli tool is able to reconstruct the intended log messages from it. In a
