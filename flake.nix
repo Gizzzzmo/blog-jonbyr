@@ -24,6 +24,9 @@
         # so explicit env wins in both shell and package builds.
         siteGrammars = builder.lib.mkGrammarDir pkgs [
           pkgs.tree-sitter-grammars.tree-sitter-cpp
+          pkgs.tree-sitter-grammars.tree-sitter-c
+          pkgs.tree-sitter-grammars.tree-sitter-rust
+          pkgs.tree-sitter-grammars.tree-sitter-bash
           builder.packages.${system}.tree-sitter-arm
         ];
       in {
@@ -49,6 +52,10 @@
           env.TREESITTER_PARSERS = "${siteGrammars}";
           packages = with pkgs; [
             site-builder
+            neocmakelsp
+            cmake
+            llvmPackages.clang-tools
+            llvmPackages.clang
             python314Packages.mdformat
             python314Packages.mdformat-frontmatter
             python314Packages.mdformat-wikilink
