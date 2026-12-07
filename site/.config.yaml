@@ -23,6 +23,7 @@ markdown:
   content_assets:
     fira_code: templates/FiraCode-Regular.ttf
     saira: templates/Saira-Variable.ttf
+    whats_poppin: media/whats_poppin.jpg
   extra_config:
     themes:
       [
