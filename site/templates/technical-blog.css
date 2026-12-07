@@ -459,6 +459,12 @@ html.js .toc-toggle:not(.hidden) {
     margin-bottom: 0.4rem;
 }
 
+.article-content li::marker {
+    color: var(--main-highlight);
+    font-weight: 600;
+
+}
+
 .articles-list li::before {
     content: none;
 }
@@ -501,7 +507,7 @@ html.js .toc-toggle:not(.hidden) {
     /* calc(max(900px, 60vw) - 800px) 
      * 50vw + 0.5 * x - (x - 800px) = 50vw - 0.5 * x + 800px
      * */
-    left: calc(50vw - 0.5 * max(920px, 64vw) + 720px);
+    left: calc(50vw - 0.5 * max(920px, 60vw) + 720px);
     top: 8rem;
     width: min(300px, 23vw);
     max-height: calc(100vh - 10rem);
@@ -608,7 +614,7 @@ html.js .toc-toggle:not(.hidden) {
 }
 
 .toc-list > li:first-child {
-    margin-bottom: var(--spacing-lg);
+    margin-bottom: var(--spacing-md);
     font-weight: 500;
     font-size: 1.3rem;
 }
@@ -627,7 +633,7 @@ html.js .toc-toggle:not(.hidden) {
 }
 
 .article-header {
-    margin-bottom: var(--spacing-xl);
+    margin-bottom: var(--spacing-md);
     padding-bottom: var(--spacing-sm);
     padding-top: var(--spacing-xl);
     margin-left: -6%;
@@ -732,6 +738,10 @@ html.js .toc-toggle:not(.hidden) {
 .version-trigger::before {
     content: "•";
     margin-right: var(--spacing-sm);
+}
+
+.version-trigger-inner {
+    border-bottom: 1px dashed var(--foreground-dim);
 }
 
 .version-trigger .vhash {
@@ -911,7 +921,7 @@ html.js .toc-toggle:not(.hidden) {
 }
 
 .article-content {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
 }
 
 .article-content .header-section-number::after {
@@ -931,7 +941,7 @@ html.js .toc-toggle:not(.hidden) {
 .article-content h2 {
     font-family: 'Saira', serif;
     margin-top: var(--spacing-xl);
-    margin-bottom: var(--spacing-md);
+    margin-bottom: var(--spacing-sm);
     padding-bottom: 1px;
     font-size: 2.2rem;
     font-weight: 700;
@@ -947,7 +957,7 @@ html.js .toc-toggle:not(.hidden) {
     content: "";
     display: block;
     width: 33%;
-    height: 0.4rem;
+    height: 0.25em;
     background: var(--third-highlight, #ff79c6);
     margin-top: 0.05em;
     transform: skewX(-30deg);
@@ -994,7 +1004,8 @@ html.js .toc-toggle:not(.hidden) {
 }
 
 .article-content p {
-    margin-bottom: var(--spacing-lg);
+    margin-bottom: 0.7em;
+    padding-top: 0.3em;
 }
 .article-content blockquote p {
     font-size: 0.95rem;
@@ -1019,7 +1030,7 @@ html.js .toc-toggle:not(.hidden) {
 
 .article-content pre.ts-code a {
     color: inherit;
-    border-bottom: 0.07rem solid var(--foreground-dim);
+    border-bottom: 0.07em solid var(--foreground-dim);
     opacity: 0.8;
 }
 
@@ -1092,6 +1103,11 @@ a.tag:hover {
     margin-bottom: var(--spacing-md);
 }
 
+.article-content li {
+    margin-left: 0.1em;
+    margin-bottom: 0.3em;
+}
+
 .article-content ul li {
     padding-left: var(--spacing-sm);
 }
@@ -1122,21 +1138,18 @@ a.tag:hover {
 
 .article-content ul {
     list-style: none;
-    margin-left: 1.0rem;
-    padding-left: var(--spacing-sm);
+    margin-left: 1.0em;
+    padding-left: 0.5em;
 }
 
-.article-content li::before {
+.article-content ul li::before {
     content: "-";
-    font-size: 2rem;
-    margin-top: -0.8rem;
-    margin-left: -1.7rem;
+    font-size: 2em;
+    margin-top: -0.35em;
+    margin-left: -0.55em;
     position: absolute;
+    transform: skewX(-20deg);
     color: var(--main-highlight, #ff79c6);
-}
-
-.article-content ul li {
-    margin-left: 2.6rem;
 }
 
 .article-content ul li:has(input) {
@@ -1167,12 +1180,24 @@ a.tag:hover {
     font-weight: 500;
 }
 
+.article-content > pre {
+    background: var(--background-elevated, #6272a4);
+    width: 100%;
+}
+
 .article-content code {
     background: var(--background-elevated, #6272a4);
     display: inline-block;
-    font-size: 0.9em;
+    font-size: 0.7em;
+    padding: 0.2em 0.15em 0;
+    transform: translateY(-0.1em);
+    margin-bottom: 0.1em;
     line-height: 1.4em;
     font-family: 'Fira Code', monospace;
+}
+
+.article-content pre code {
+    font-size: 0.9em;
 }
 
 .article-content :not(pre) > code::after {
@@ -1184,7 +1209,7 @@ a.tag:hover {
     background-size: 1em 0.2em;
     background-repeat: repeat-x;
 
-    margin-top: -0.1em;
+    margin-top: -0.15em;
     display: block;
     position: relative;
     transform: skewX(-10deg);
@@ -1347,14 +1372,16 @@ html.js .article-content .spoiler.revealed::before {
     color: var(--comment, #6272a4);
 }
 
-.article-content pre code, .article-content pre.ts-code {
+.article-content > pre, .article-content pre.ts-code {
     font-family: 'Fira Code', monospace;
-    font-size: 0.85rem;
+    font-size: 0.7rem;
     font-style: normal;
+    margin-bottom: var(--spacing-lg);
+    margin-top: 0;
 }
 
 .article-content .ts-code .line-number {
-    /* display: none; */
+    display: none;
     color: var(--foreground-dim);
     font-weight: normal;
     font-style: normal;
@@ -1364,7 +1391,8 @@ html.js .article-content .spoiler.revealed::before {
 
 .article-content .code-block-wrapper {
     position: relative;
-    margin: var(--spacing-lg) 0;
+    margin-bottom: 0.9em;
+    margin-top: 0.6em;
 }
 
 .article-content .code-block-header {
@@ -1395,16 +1423,18 @@ html.js .article-content .spoiler.revealed::before {
     opacity: 1;
 }
 
-.code-run-cpp-compiler_explorer {
+/* Language-agnostic: the filter names the button code-run-<lang>-<run_func>,
+   so this must cover every language (c, cpp, rust, ...), not just cpp. */
+.article-content button[class*="compiler_explorer"] {
     position: absolute;
-    bottom: 0.5rem;
-    right: 0.5rem;
-    padding: 0.15rem 0.4rem;
+    bottom: 0.5em;
+    right: 0.5em;
+    padding: 0.25em 0.55em;
     background: var(--background, #bd93f9);
     color: #55ee77;
     border: none;
     border-radius: 0;
-    font-size: 0.65rem;
+    font-size: 0.55em;
     font-weight: 600;
     cursor: pointer;
     opacity: 0.3;
@@ -1413,11 +1443,11 @@ html.js .article-content .spoiler.revealed::before {
     z-index: 10;
 }
 
-.code-run-cpp-compiler_explorer:hover {
+.article-content button[class*="compiler_explorer"]:hover {
     opacity: 1;
 }
 
-.code-run-cpp-compiler_explorer::after {
+.article-content button[class*="compiler_explorer"]::after {
     content: "Run";
 }
 
@@ -1465,15 +1495,8 @@ html.js .article-content .spoiler.revealed::before {
 
 .article {
     margin-left: calc(1vw + 3rem);
-    margin-right: calc(max(900px, 60vw) - 720px);
+    margin-right: calc(max(900px, 58vw) - 720px);
     padding-right: 4%;
-}
-
-.article-content pre code {
-    background: none;
-    padding: 0;
-    border-radius: 0;
-    font-size: 1em;
 }
 
 /* Bibliography and Citations */
@@ -1617,9 +1640,6 @@ html.js .article-content .spoiler.revealed::before {
 
 .article-content .references.csl-bib-body {
     font-size: 1rem;
-}
-.article-content pre.ts-code {
-    padding-top: var(--spacing-md);
 }
 
 @media (max-width: 1080px) {
@@ -1801,7 +1821,7 @@ html.js .article-content .spoiler.revealed::before {
         font-size: 1.2rem;
     }
     
-    .article-content pre code, .article-content pre.ts-code {
+    .article-content pre, .article-content pre.ts-code {
         font-size: 0.75rem;
     }
 }
@@ -1827,8 +1847,17 @@ html.js .article-content .spoiler.revealed::before {
     .article-content {
         font-size: 1.2rem;
     }
+    .toc-toggle {
+        bottom: 1.8vw;
+        right: 1.8vw;
+        width: 9vh;
+        height: 9vh;
+        font-size: 5vh;
+    }
 
     .article-header {
+        margin-top: 5vw;
+        padding-top: 5vw;
         margin-bottom: var(--spacing-sm);
     }
 
@@ -1837,7 +1866,8 @@ html.js .article-content .spoiler.revealed::before {
     }
     
     .article-content h2 {
-        font-size: 1.75rem;
+        font-size: 2.1em;
+        margin-bottom: 0.5em;
     }
     
     .article-content h2::before {
@@ -1856,9 +1886,9 @@ html.js .article-content .spoiler.revealed::before {
         padding: var(--spacing-sm) var(--spacing-sm);
     }
 
-    .article-content pre code, .article-content pre.ts-code {
-        font-size: min(0.65rem, 1.7vw);
-        padding: var(--spacing-sm) var(--spacing-sm);
+    .article-content pre, .article-content pre.ts-code {
+        font-size: min(0.55rem, 1.7vw);
+        padding: 1.6em;
     }
 
     .article-content .code-block-lang {
@@ -1886,6 +1916,11 @@ html.js .article-content .spoiler.revealed::before {
         margin-right: 0.6em;
     }
 
+    a.tag {
+        padding: 1vw 2.5vw;
+        font-size: 4vw;
+    }
+
     .article-header, .article-content h2, .article-content h3, .article-content h4 {
         margin-left: 0.2em;
     }
@@ -1898,9 +1933,12 @@ html.js .article-content .spoiler.revealed::before {
         font-size: 3vw;
     }
 
+    .article-content {
+        font-size: 4vw;
+    }
+
     .article-content p {
         text-align: justify;
-        font-size: 4vw;
     }
 
     .article-content th {

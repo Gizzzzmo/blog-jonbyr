@@ -102,7 +102,13 @@
                     the canonical link. Older versions stay linked in
                     the panel and the end-of-page list. #}
                     <span class="version-wrap" tabindex="0">
-                    <span class="version-trigger"><span class="updated-label">Updated <time datetime="{{ config.modified_date }}">{{ config.modified_date | format_date }}</time></span> <span class="vhash" title="{{ latest_change.commit }}">{{ latest_change.commit[:8] }}</span><span class="varrow" aria-hidden="true">▾</span></span>
+                    <span class="version-trigger">
+                        <span class=version-trigger-inner>
+                            <span class="updated-label">Updated <time datetime="{{ config.modified_date }}">{{ config.modified_date | format_date }}</time></span>
+                            <span class="vhash" title="{{ latest_change.commit }}">{{ latest_change.commit[:8] }}</span>
+                            <span class="varrow" aria-hidden="true">▾</span>
+                        </span>
+                    </span>
                     <div class="version-panel"><h4>Previous Article Versions:</h4><ul>{% include 'version-entries.jinja2' %}</ul></div>
                     </span>
                     {% endif %}
@@ -245,7 +251,13 @@
             var code = code_block.getAttribute('data-code');
 
             // https://godbolt.org/api/compilers
-            id = config.compiler || "clang_trunk";
+            // IDs are language-specific: C uses cclang*, C++ uses clang*.
+            const compilerIds = {
+                c: "cclang2010",
+                cpp: "clang2010",
+                "c++": "clang2010",
+            };
+            id = config.compiler || compilerIds[lang] || "clang2010";
             options = config.options || "";
             libs = config.libs || [];
             showAsm = "showAsm" in config ? config.asm : true;
